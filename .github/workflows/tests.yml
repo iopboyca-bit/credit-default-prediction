@@ -1,0 +1,38 @@
+name: synthetic-quality-checks
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    runs-on: windows-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.15"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install pinned dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Check dependency consistency
+        run: python -m pip check
+
+      - name: Run synthetic-only unit tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Compile allowlisted Python sources only
+        run: python -m py_compile scripts/artifact_guard.py dashboard/build_dashboard.py
+
+      - name: Compile synthetic test modules
+        run: python -m compileall -q tests
